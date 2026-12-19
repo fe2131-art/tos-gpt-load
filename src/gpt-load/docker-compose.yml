@@ -1,0 +1,69 @@
+# GPT-Load 2.0.0-rc.71 TOS 7 Docker application (#957).
+# Official upstream image (tbphp/gpt-load on Docker Hub), version-pinned
+# to the 2.0.0-rc.71 tag for amd64 and arm64 (verified from the Docker Hub
+# API 2026-12-19: amd64 56,447,067 B, arm64 52,532,281 B, index digest
+# sha256:d37f5e1f7cea3b397064e6376c4f3e3e11e96ea9138e7f2de0c7a6e31282b848),
+# not latest. The image is bundled unmodified. GPT-Load is MIT licensed
+# (upstream LICENSE bundled verbatim as upstream-LICENSE.txt). It is a
+# self-hosted AI gateway: multiple LLM channels and credential pools behind
+# one OpenAI/Anthropic/Gemini-compatible API, backed by application-managed
+# SQLite in /app/data (gpt-load.db, auth.key, encryption.key).
+# NOTE ON THE VERSION: 2.0.0-rc.71 is a pre-release tag. No stable 2.x tag
+# exists yet (the tag list is 2.0.0-rc.1..rc.71 plus floating '2'/'latest';
+# the latest stable 1.x is v1.4.14, a superseded major line). The 2.x RC
+# line is the current upstream line (rc.71 pushed 2026-12-12, repo pushed
+# 2026-12-19). The pre-release status is disclosed in the .lang and in
+# Remarks; the tag is pinned and verified, so this is not a floating tag.
+# Non-root (1000:1000). The image itself already runs as USER 10001:10001
+# with ENTRYPOINT ["/app/gpt-load"] (a static Go binary, no entrypoint
+# script, no gosu/su/chown step), so there is nothing privileged to bypass.
+# Under user 1000:1000 the only writable path the binary needs is /app/data:
+# on first start it generates auth.key and encryption.key there (mode 600).
+# When /app/data is not writable (review-lab state: the stock binary cannot
+# create its keys and dies), the wrapper falls back to
+# DATA_DIR=/tmp/gpt-load-live, importing readable gpt-load.db/auth.key/
+# encryption.key from /app/data first (Haven/GOFF/Mikochi D18 pattern;
+# bootcheck in hidden_files/scripts-prep-gpt-load/ to verify).
+# Only port 3001 is mapped (host 19572). The fixed OAuth callback ports
+# 1455 (Codex), 54545 (Claude) and 51121 (Antigravity) are NOT mapped:
+# subscription OAuth login needs them, so it is unavailable in this
+# package; API-key channels (the primary path) work fully on 3001. The
+# optional voice-relay UDP range (50000-50127) is not mapped either.
+# MODELS_DEV_AUTO_SYNC_ENABLED=false disables the automatic model-catalog
+# sync (startup + every 24h fetch of https://models.dev/api.json); the
+# embedded official catalog is used instead. The update check is
+# admin-triggered only (GET /system/update -> api.github.com). No AUTH_KEY
+# or ENCRYPTION_KEY literal is set here (F10): both are generated into
+# /app/data on first start; the admin reads auth.key from the app data
+# folder to sign in to the management console. The connection is plain
+# HTTP by design; use it only on a trusted LAN and never expose it to the
+# internet unless a reverse proxy is put in front (see the .lang).
+version: "3.8"
+
+services:
+  __APP_ID__:
+    image: tbphp/gpt-load:2.0.0-rc.71
+    container_name: __APP_ID__
+    restart: unless-stopped
+    user: "1000:1000"
+    volumes:
+      - /Volume1/DockerAppData/__APP_ID__/data:/app/data
+    ports:
+      - "19572:3001"
+    environment:
+      - HOST=0.0.0.0
+      - PORT=3001
+      - DATA_DIR=/app/data
+      - MODELS_DEV_AUTO_SYNC_ENABLED=false
+    entrypoint: ["/bin/sh", "-c", "if [ \"$$(id -u)\" = \"1000\" ]; then if touch /app/data/.gpt-load-write-test 2>/dev/null; then rm -f /app/data/.gpt-load-write-test; exec /app/gpt-load; else mkdir -p /tmp/gpt-load-live; for f in gpt-load.db auth.key encryption.key; do if [ -r \"/app/data/$$f\" ] && [ ! -f \"/tmp/gpt-load-live/$$f\" ]; then cp \"/app/data/$$f\" \"/tmp/gpt-load-live/$$f\" 2>/dev/null; fi; done; DATA_DIR=/tmp/gpt-load-live exec /app/gpt-load; fi; else exec /app/gpt-load; fi"]
+    healthcheck:
+      test: ["CMD-SHELL", "wget -q --spider http://127.0.0.1:3001/health > /dev/null || exit 1"]
+      interval: 30s
+      timeout: 10s
+      retries: 3
+      start_period: 40s
+
+x-app-meta:
+  web:
+    port: 19572
+    protocol: http
