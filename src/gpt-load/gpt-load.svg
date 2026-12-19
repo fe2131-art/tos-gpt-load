@@ -1,0 +1,14 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 64 64">
+  <!-- PROVISIONAL DRAFT icon, self-made (not the upstream logo):
+       indigo rounded square; one entry arrow on the left fanning out
+       into three gateway lanes on the right. -->
+  <rect x="2" y="2" width="60" height="60" rx="14" fill="#4338ca"/>
+  <path d="M10 32h14" stroke="#ffffff" stroke-width="4" stroke-linecap="round"/>
+  <path d="M20 26l6 6-6 6" fill="none" stroke="#ffffff" stroke-width="4" stroke-linecap="round" stroke-linejoin="round"/>
+  <circle cx="30" cy="32" r="4" fill="#ffffff"/>
+  <path d="M34 32h8" stroke="#ffffff" stroke-width="4" stroke-linecap="round"/>
+  <path d="M42 32l6-8M42 32l6 8" fill="none" stroke="#ffffff" stroke-width="3" stroke-linecap="round"/>
+  <circle cx="52" cy="20" r="3" fill="#a5b4fc"/>
+  <circle cx="52" cy="32" r="3" fill="#a5b4fc"/>
+  <circle cx="52" cy="44" r="3" fill="#a5b4fc"/>
+</svg>
